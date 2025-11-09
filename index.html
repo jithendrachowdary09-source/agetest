@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Age Calculator — Live Preview</title>
+  <style>
+    :root{--bg:#0f1724;--card:#0b1220;--accent:#06b6d4;--muted:#94a3b8;--glass: rgba(255,255,255,0.03)}
+    *{box-sizing:border-box;font-family:Inter,ui-sans-serif,system-ui,Segoe UI,Roboto,"Helvetica Neue",Arial}
+    html,body{height:100%;margin:0;background:linear-gradient(180deg,#071023 0%, #071a2a 100%);color:#e6eef6}
+    .wrap{min-height:100%;display:grid;place-items:center;padding:28px}
+    .card{width:860px;max-width:96%;background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));border-radius:14px;padding:22px;box-shadow:0 8px 30px rgba(2,6,23,0.7);backdrop-filter:blur(6px)}
+    h1{margin:0 0 8px;font-size:20px}
+    p.lead{margin:0 0 18px;color:var(--muted)}
+    .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:14px}
+    label{display:block;font-size:13px;color:var(--muted);margin-bottom:6px}
+    input[type=date], input[type=time], select{width:100%;padding:10px;border-radius:8px;border:1px solid rgba(255,255,255,0.04);background:var(--glass);color:inherit}
+    .controls{display:flex;gap:12px;align-items:center}
+    button{background:linear-gradient(90deg,var(--accent),#3b82f6);border:0;color:#04232a;padding:10px 14px;border-radius:10px;font-weight:600;cursor:pointer}
+    .btn-ghost{background:transparent;border:1px solid rgba(255,255,255,0.06);color:var(--muted)}
+    .result{display:flex;gap:12px;flex-wrap:wrap;margin-top:18px}
+    .pill{flex:1 1 140px;background:rgba(255,255,255,0.02);padding:14px;border-radius:10px;text-align:center}
+    .pill .num{font-size:22px;font-weight:700}
+    .pill .label{font-size:12px;color:var(--muted);margin-top:6px}
+    .small{font-size:12px;color:var(--muted);margin-top:10px}
+    footer{margin-top:18px;color:var(--muted);font-size:13px}
+    @media (max-width:620px){.grid{grid-template-columns:1fr}.pill{flex:1 1 100%}}
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="card">
+      <h1>Age Calculator — Live Preview</h1>
+      <p class="lead">Enter your date of birth (and optionally time) to get your age in years, months, days, hours, minutes and seconds.</p>
+
+      <div class="grid">
+        <div>
+          <label for="dob">Date of birth</label>
+          <input id="dob" type="date" />
+        </div>
+        <div>
+          <label for="time">Time of birth (optional)</label>
+          <input id="time" type="time" />
+        </div>
+        <div>
+          <label for="tz">Reference time</label>
+          <select id="tz">
+            <option value="now">Now (current time)</option>
+            <option value="midnight">Today at 00:00</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="controls">
+        <button id="calc">Calculate Age</button>
+        <button id="live" class="btn-ghost">Start Live Timer</button>
+        <button id="reset" class="btn-ghost">Reset</button>
+      </div>
+
+      <div class="result" id="result" aria-live="polite">
+        <div class="pill"><div class="num" id="years">—</div><div class="label">Years</div></div>
+        <div class="pill"><div class="num" id="months">—</div><div class="label">Months</div></div>
+        <div class="pill"><div class="num" id="days">—</div><div class="label">Days</div></div>
+        <div class="pill"><div class="num" id="hours">—</div><div class="label">Hours</div></div>
+        <div class="pill"><div class="num" id="minutes">—</div><div class="label">Minutes</div></div>
+        <div class="pill"><div class="num" id="seconds">—</div><div class="label">Seconds</div></div>
+        <div class="pill"><div class="num" id="nextBday">—</div><div class="label">Days Until Next Birthday</div></div>
+      </div>
+
+      <div class="small" id="human">Ready — enter a date and click Calculate.</div>
+      <footer>Tip: Use <strong>Start Live Timer</strong> to see seconds update live. Works offline — open this file in your browser.</footer>
+    </div>
+  </div>
+
+  <script>
+    const $ = id => document.getElementById(id);
+    let liveInterval = null;
+
+    function clearResult(){['years','months','days','hours','minutes','seconds','nextBday'].forEach(k=>$(k).textContent='—');$('human').textContent='Ready — enter a date and click Calculate.'}
+
+    function calcOnce(){
+      const dobVal = $('dob').value;
+      if(!dobVal){ alert('Please choose a date of birth.'); return; }
+
+      const timeVal = $('time').value || '00:00';
+      const [y,m,d] = dobVal.split('-').map(Number);
+      const [hh,mm] = timeVal.split(':').map(Number);
+      const birth = new Date(y, m-1, d, hh||0, mm||0, 0);
+
+      let ref = new Date();
+      if($('tz').value === 'midnight'){
+        const now = new Date(); ref = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+      }
+
+      if(birth > ref){ alert('Date of birth is in the future. Pick a past date.'); return; }
+
+      let years = ref.getFullYear() - birth.getFullYear();
+      let months = ref.getMonth() - birth.getMonth();
+      let days = ref.getDate() - birth.getDate();
+      let hours = ref.getHours() - birth.getHours();
+      let minutes = ref.getMinutes() - birth.getMinutes();
+      let seconds = ref.getSeconds() - birth.getSeconds();
+
+      if(seconds < 0){ seconds += 60; minutes -= 1; }
+      if(minutes < 0){ minutes += 60; hours -= 1; }
+      if(hours < 0){ hours += 24; days -= 1; }
+      if(days < 0){
+        const prev = new Date(ref.getFullYear(), ref.getMonth(), 0);
+        days += prev.getDate(); months -= 1;
+      }
+      if(months < 0){ months += 12; years -= 1; }
+
+      // Next birthday calculation
+      let nextBday = new Date(ref.getFullYear(), birth.getMonth(), birth.getDate());
+      if(nextBday < ref){ nextBday.setFullYear(ref.getFullYear() + 1); }
+      const diffMs = nextBday - ref;
+      const diffDays = Math.floor(diffMs / (1000 * 60 * 60 * 24));
+
+      $('years').textContent = years;
+      $('months').textContent = months;
+      $('days').textContent = days;
+      $('hours').textContent = hours;
+      $('minutes').textContent = minutes;
+      $('seconds').textContent = seconds;
+      $('nextBday').textContent = diffDays;
+
+      $('human').textContent = `Born ${birth.toDateString()} ${birth.toTimeString().slice(0,5)} — reference: ${ref.toString().slice(0,24)} — Next birthday in ${diffDays} days (${nextBday.toDateString()}).`;
+    }
+
+    $('calc').addEventListener('click', ()=>{ calcOnce(); stopLive(); });
+
+    function startLive(){ if(liveInterval) return; liveInterval = setInterval(()=>{ calcOnce(); }, 1000); $('live').textContent='Stop Live Timer'; $('live').classList.remove('btn-ghost'); }
+    function stopLive(){ if(liveInterval){ clearInterval(liveInterval); liveInterval=null; $('live').textContent='Start Live Timer'; $('live').classList.add('btn-ghost'); } }
+
+    $('live').addEventListener('click', ()=>{ if(liveInterval) stopLive(); else startLive(); });
+    $('reset').addEventListener('click', ()=>{ stopLive(); $('dob').value=''; $('time').value=''; clearResult(); });
+
+    $('dob').addEventListener('change', ()=>{ try{ calcOnce(); }catch(e){} });
+    $('time').addEventListener('change', ()=>{ try{ calcOnce(); }catch(e){} });
+
+    clearResult();
+  </script>
+</body>
+</html>
